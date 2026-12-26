@@ -15,6 +15,10 @@ line,date,sku,reference,gbp,delta_pct
 A1,2026-06-07,P01,SO-14,12000,4
 ```
 
+## Reviewing multiple suppliers?
+
+[OriginWatch Batch on Gumroad](https://contentcraft266.gumroad.com/l/originwatch-batch) costs £19 once. It compares a CSV statement register against up to 5,000 import lines, flags missing and withdrawn references, and exports a follow-up list. The offline edition accepts structured CSV only. Use the free demo above for PDF comparisons and tariff lookups.
+
 ## Feedback
 
 [Share feedback](https://github.com/izaksmn/originwatch/issues/new). Issues are public. Never attach documents or identify your business partners.
