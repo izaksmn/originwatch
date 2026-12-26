@@ -6,7 +6,7 @@ Review a replacement EU supplier statement against the previous one. Trace a ref
 
 ## Try it in a minute
 
-1. Click **Compare records** with the example loaded. Two lines match SO-14. P02 disappears from the replacement list.
+1. Click **See worked example**. Two lines match SO-14. P02 disappears from the replacement list.
 2. Select **Start blank** before using redacted files. Load two text PDFs or TXT files. Check each extracted page. Add missing labels manually. Use YYYY-MM-DD dates.
 3. Optionally add a CSV with the exact header below. Supply your own duty difference in percentage points. Only unquoted fields are supported.
 
@@ -15,9 +15,9 @@ line,date,sku,reference,gbp,delta_pct
 A1,2026-06-07,P01,SO-14,12000,4
 ```
 
-## Would you use a paid batch version?
+## Feedback
 
-[Register interest in the first 10 pilot places](https://github.com/izaksmn/originwatch/issues/new?title=Batch%20pilot%20interest&body=Monthly%20volume%20range%3A%20%0AWould%20you%20pay%20GBP%2019%20per%20month%20for%20batch%20review%3F%20). Proposed price £19/month. No payment or commitment. Issues are public. Use only approximate volumes and feature requests. Never attach documents or identify your business partners.
+[Share feedback](https://github.com/izaksmn/originwatch/issues/new). Issues are public. Never attach documents or identify your business partners.
 
 ## Limits and privacy
 
