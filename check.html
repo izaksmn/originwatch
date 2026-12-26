@@ -1,0 +1,129 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>OriginWatch Statement Check</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:560px;padding:16px;background:#f2f5f3;color:#152f30;font:16px/1.5 system-ui}
+header b{font-size:18px}h1{font-size:28px;line-height:1.15;letter-spacing:-.03em;margin:10px 0}h2{font-size:20px;margin:0 0 6px}p{margin:6px 0}
+section,article{background:#fff;border:1px solid #d4e0dd;border-radius:14px;padding:16px;margin:12px 0}
+label{display:block;font-weight:600;margin-top:12px}textarea,input,select,button{font:inherit;color:inherit;width:100%;min-height:48px;border:1px solid #9fb8b4;border-radius:10px;padding:10px;background:#fff;margin-top:4px}
+textarea{min-height:150px}button{font-weight:650;cursor:pointer;margin-top:10px}.go{background:#006854;border-color:#006854;color:#fff}
+article{border-left:6px solid}.fix{border-left-color:#c4502b}.ask{border-left-color:#d29a22}.ok{border-left-color:#2f8a6b}article b{display:block}
+small{color:#496264;font-size:14px;display:block}a{color:#006854}#err{color:#963714;font-weight:600}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}ul{padding-left:20px;margin:8px 0}summary{cursor:pointer;font-weight:600;padding:8px 0}
+</style>
+<header><a href="index.html"><b>OriginWatch</b></a> &nbsp; <small style="display:inline">Statement Check 0.4 Beta · EU to GB</small></header>
+<h1>Check one statement on origin</h1><p><b>Free beta</b> · This checks wording, not eligibility. Try the example first. Remove sensitive details before sharing a message.</p>
+<p>Paste the English wording from an EU supplier. Check the original document before requesting corrections. If more than one statement is present, paste each separately.</p>
+<section>
+<label for=t>Statement text</label>
+<textarea id=t placeholder="Paste the statement from the invoice"></textarea>
+<small>On paper? Take a photo, press and hold the text in your photo app, then copy it here.</small>
+<div class=two><div><label for=v>Shipment value, €</label><input id=v inputmode=decimal placeholder="e.g. 8500"></div><div><label for=d>Import date</label><input id=d type=date></div></div>
+<label for=k>This statement covers</label><select id=k><option value=one>One shipment</option><option value=many>Several shipments</option></select>
+<button class=go id=go>Check statement</button><button id=demo>Try an example with mistakes</button><p id=err role=alert></p></section>
+<div id=out aria-live=polite></div>
+<small>A guide, not customs advice. It cannot tell whether the goods qualify or whether a REX number is registered. Text is checked locally. Sharing, copying or adding a calendar event can move information to another app.</small>
+<section><b>Checking several shipments?</b><p>Batch compares import CSVs with your statement register on a computer.</p><a href="https://contentcraft266.gumroad.com/l/originwatch-batch?utm_source=statement_check&amp;utm_medium=referral" rel="noreferrer">Batch · £19 once</a></section><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const EU='AT BE BG HR CY CZ DK EE FI FR DE EL GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
+const people='austrian belgian bulgarian croatian cypriot czech danish estonian finnish french german greek hungarian irish italian latvian lithuanian maltese dutch polish portuguese romanian slovak slovakian slovenian spanish swedish austria belgium bulgaria croatia cyprus czechia denmark estonia finland france germany greece hungary ireland italy latvia lithuania luxembourg malta netherlands poland portugal romania slovakia slovenia spain sweden'.split(' ');
+const months={};'january february march april may june july august september october november december'.split(' ').forEach((m,i)=>{months[m]=months[m.slice(0,3)]=i+1});months.sept=9;
+function day(s){let m,y,o,d;s=s.trim().toLowerCase();
+ if(m=s.match(/^(\d{4})-(\d\d?)-(\d\d?)$/))[,y,o,d]=m;
+ else if(m=s.match(/^(\d\d?)[\/.\-](\d\d?)[\/.\-](\d{4})$/))[,d,o,y]=m;
+ else if(m=s.match(/^(\d\d?)(?:st|nd|rd|th)?\s+([a-z]+)\.?,?\s+(\d{4})$/)){d=m[1];o=months[m[2]];y=m[3];if(!o)return ''}else return '';
+ let r=y+'-'+String(o).padStart(2,'0')+'-'+String(d).padStart(2,'0'),t=new Date(r);return !isNaN(t)&&t.toISOString().slice(0,10)===r?r:''}
+const nice=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}),years=(d,n)=>String(+d.slice(0,4)+n)+d.slice(4),shift=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const localToday=()=>{let n=new Date();return new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+function amount(s){let x=s.replace(/€|eur|\s/gi,'');if(!x)return null;const no=()=>{throw Error('We could not read that value. Type it without separators, such as 6001 or 6000.50.')};
+ if(!/^\d[\d.,]*$/.test(x))no();
+ if(x.includes('.')&&x.includes(',')){let dec=x.lastIndexOf('.')>x.lastIndexOf(',')?'.':',',th=dec==='.'?',':'.',p=x.split(dec);if(p.length!==2||!/^\d{1,2}$/.test(p[1])||!new RegExp('^\\d{1,3}(\\'+th+'\\d{3})+$').test(p[0]))no();return Number(p[0].split(th).join('')+'.'+p[1])}
+ if(/^\d+$/.test(x))return Number(x);if(/^\d+[.,]\d{1,2}$/.test(x))return Number(x.replace(',','.'));
+ if(/^\d{1,3}(,\d{3})+$/.test(x)||/^\d{1,3}(\.\d{3}){2,}$/.test(x))return Number(x.replace(/[.,]/g,''));
+ if(/^\d{1,3}\.\d{3}$/.test(x))throw Error('Does '+x+' mean '+x.replace('.','')+' euros? Type it without the dot.');no()}
+const euro=n=>'€'+n.toLocaleString('en-GB',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+function check(text,value,date,kind,today=localToday()){
+ let T=text.replace(/\s+/g,' ').trim(),L=T.toLowerCase().replace(/[‐‑]/g,'-'),out=[],ask=[],info={};
+ const add=(s,title,why,q)=>{out.push({s,title,why});if(q)ask.push(q)};
+ let eur=amount(value||''),english=/\b(exporter|declares?|products?|preferential|origin)\b/.test(L)&&/\b(these|products|declares?)\b/.test(L);
+ // reference number: read the whole candidate, never a shortened part of it
+ let rexCount=(T.match(/\b[A-Z]{2}\s?REX\s?[A-Z0-9]/gi)||[]).length;
+ if(rexCount>1)add('ask','Multiple exporter references','Separate the statements and verify which reference belongs to the exporter.');
+ let m=T.match(/\b([A-Z]{2})\s?REX\s?([A-Z0-9][^\s),;]*(?:\s+[A-Z0-9\-\/]*\d[^\s),;]*)*)/i);
+ if(rexCount===1&&m){let cc=m[1].toUpperCase(),raw=m[2].replace(/\.$/,''),tail=raw.replace(/\s/g,'').toUpperCase();info.rex=cc+'REX'+tail;
+  if(!EU.includes(cc))add('fix','REX number is not from an EU country',info.rex+' starts with '+cc+'.','The reference number '+info.rex+' does not start with an EU country code. Please confirm the correct number.');
+  else if(/\s/.test(raw))add('ask','REX number has spaces in it','We read '+info.rex+'. Compare every character with the document.');
+  else if(tail.length>30)add('ask','REX number looks too long','It has '+tail.length+' characters after REX. The usual limit is 30. Compare it with the document.');
+  else if(tail.length<3||!/\d/.test(tail)||/[^A-Z0-9]/.test(tail))add('ask','REX number looks unusual','We read '+info.rex+'. Compare it with the document.');
+  else add('ok','REX number has a normal shape',info.rex+'. This does not show it is registered. Look it up on the EU site below.')}
+ else if(!rexCount){let part=/\brex\b/i.test(T)||/reference (?:no|number)[.:]?\s*[A-Z]{2}\d{5,}/i.test(T);
+  if(eur===null)add('ask',part?'No complete REX number found':'No REX number found','It is needed when the consignment is worth more than €6,000. Enter the value to check.');
+  else if(eur>6000)add('fix',part?'No complete REX number':'REX number missing','You entered '+euro(eur)+'. Above €6,000 it is needed. It starts with the country code and REX, such as IEREX.','Please confirm your full REX number, starting with your country code and REX.');
+  else if(kind==='many')add('ask','REX number may be needed later','You entered '+euro(eur)+'. The €6,000 limit applies to each consignment, so check the larger ones too.');
+  else add('ok','No REX number, and none needed at this value','You entered '+euro(eur)+'. It is needed above €6,000.')}
+ // the declaration must be one affirmative sentence that joins the products to the origin
+ let S=L.replace(/\(\d\)/g,' ').replace(/\s+/g,' ').replace(/\s+([,.)])/g,'$1'),full=S.match(/the exporter of the products covered by this document(?: ?\([^)]*\))?,? declares that,? except where otherwise clearly indicated,? these products are of (.{1,40}?) preferential origin/);
+ let near=S.match(/products are of (.{1,40}?) preferential origin/),loose=S.match(/([a-z\-]+) preferential origin/),w=(full||near||loose||['',''])[1].replace(/^the /,'').trim(),union=/^(union|european union|eu)$/.test(w);
+ let denies=/\b(?:not|never|cannot|can't|doesn't|unable to|refuses? to)\b[^.;]{0,25}\bdeclar/.test(S)||/\bdeclares?\b[^.;]{0,90}\b(?:not|never)\b[^.;]{0,40}\borigin/.test(S)||(!full&&/non-? ?preferential/.test(S));
+ if(!english)add('ask','Statement may not be in English','Other official EU languages are accepted, but this checker reads English only. Ask someone who reads the language to compare it with the official text.');
+ else if(denies)add('fix','The text does not declare origin','It contains wording such as "not" where the exporter should be making a declaration.','Your document appears to say that origin is not declared. Please confirm whether the goods have preferential origin.');
+ else if(full)add('ok',union?'Main sentence matches the official wording':'The rest of the sentence matches the official wording','Check it against the document, in case the copied text lost something.');
+ else{let need=[['exporter of the products covered by this document','who is making the statement'],['declares that','"declares that"'],['except where otherwise clearly indicated','"except where otherwise clearly indicated"'],['these products are of','"these products are of"'],['preferential origin','"preferential origin"']],gone=need.filter(n=>!S.includes(n[0])),big=gone.some(n=>/declares|products are|preferential/.test(n[0]));
+  add(big?'fix':'ask',big?'Key words are missing':'Wording differs from the official text',(gone.length?'Not found: '+gone.map(n=>n[1]).join('; ')+'. ':'')+'First check that all the text was copied. A small difference may not matter, but ask a customs adviser.',big?'We could not find the full origin declaration on your document. Please send the complete statement in the official UK-EU wording.':'The wording differs slightly from the official UK-EU text. Please confirm the full statement.')}
+ // origin
+ if(english&&!denies){if(union&&(full||near))add('ok','Origin is given as the '+(w==='union'?'Union':'EU'),w==='union'?'This is the official wording for EU goods.':'The official text says "the Union".');
+  else if(people.includes(w))add('fix','Origin names one country','It says "'+w[0].toUpperCase()+w.slice(1)+'". The official wording for EU goods is "the Union".','Your statement names one country as the origin. Please confirm the origin of the goods under the UK-EU agreement. If they qualify as EU goods, please reissue it with "the Union".');
+  else if(/united kingdom|^uk$|british/.test(w))add('fix','Origin is given as the UK','The official wording for EU goods is "the Union".','Your statement gives UK origin. Please confirm the origin of the goods under the UK-EU agreement.');
+  else if(w)add('fix','Origin is not given as the Union','It says "'+w+'".','Your statement gives the origin as "'+w+'". Please confirm the origin of the goods under the UK-EU agreement.');
+  else add('ask','Origin wording not found','Look for "of the Union preferential origin" on the document.')}
+ if((S.match(/preferential origin/g)||[]).length>1)add('ask','More than one origin statement','Check each one. This tool reads the first complete statement.');
+ if(/\b(withdrawn|revoked|revocation|no longer in force|has been cancelled|not applicable|not a valid statement|do not rely|for example only|for illustrative purposes only|rescinded|invalid(?:ated)?|no longer valid|not valid|superseded|expired|example only|for illustration only|sample only|void|cancell?ed|draft|specimen|non-originating|not originating)\b/.test(S))add('ask','Other wording may limit the statement','Verify whether the document is current, applies to the goods and is an actual declaration.');
+ // period
+ const D='(\\d{4}-\\d\\d?-\\d\\d?|\\d\\d?[\\/.\\-]\\d\\d?[\\/.\\-]\\d{4}|\\d\\d?(?:st|nd|rd|th)?\\s+[a-z]+\\.?,?\\s+\\d{4})',p=L.match(new RegExp('(?:from|period)\\s*:?\\s*'+D+'\\s*(?:to|until|till|-|–|—)\\s*:?\\s*'+D));
+ let periods=[...L.matchAll(new RegExp('(?:(?:period\\s*:?\\s*)?from|period)\\s*:?\\s*'+D+'\\s*(?:to|until|till|-|–|—)\\s*:?\\s*'+D,'g'))];
+ if(periods.length>1||(L.match(/\bperiod\s*:/g)||[]).length>1)add('ask','Several periods found','Check each period separately. No coverage date or reminder has been selected.');
+ else if(p){let a=day(p[1]),b=day(p[2]);
+  if(!a||!b)add('ask','Period dates could not be read','We saw "'+p[1]+'" and "'+p[2]+'". Compare them with the document.');
+  else if(a>b)add('fix','Period ends before it starts',nice(a)+' to '+nice(b)+'.','Please confirm the start and end dates on your statement.');
+  else if(b>years(a,1))add('fix','Period is longer than 12 months',nice(a)+' to '+nice(b)+'.','Your statement covers more than 12 months. Please confirm the dates or issue a new one.');
+  else{info.from=a;info.to=b;
+   if(date&&(date<a||date>b))add('fix','Import date is outside the period',nice(date)+' is not between '+nice(a)+' and '+nice(b)+'.','This shipment is outside the period on your statement. Do you have one that covers '+nice(date)+'?');
+   else if(!date)add('ask','Import date missing','Enter the import date to check that this shipment falls inside the period.');
+   else add('ok','Period is 12 months or less',nice(a)+' to '+nice(b)+(date?'. Your import date is inside it.':'. Add an import date to check it is covered.'));
+   if(kind==='one')add('ask','The statement gives a period','You chose one shipment. Check whether it is meant to cover several.')}}
+ else if(/\bperiod\b/.test(L)&&/\d/.test(L.slice(L.indexOf('period'),L.indexOf('period')+60)))add('ask','Period could not be read','Compare the start and end dates with the document yourself.');
+ else if(kind==='many')add('fix','No period found','A statement for several shipments needs a start and end date.','Please confirm the start and end dates your statement covers.');
+ // Other dates, such as reprints and payment deadlines, cannot renew a statement.
+ let rest=L;
+ for(let period of periods)rest=rest.replace(period[0],' ');
+ let dates=[...rest.matchAll(new RegExp('(?:^|[^\\d])'+D+'(?!\\d)','g'))],candidate=[],secondary=false,invalid=false;
+ for(let hit of dates){
+  let parsed=day(hit[1]),before=rest.slice(0,hit.index+hit[0].length-hit[1].length);
+  if(!parsed){invalid=true;continue}
+  if(/\b(?:reprint(?:ed)?|print(?:ed)?|due|delivery|payment|expiry|expires|received|downloaded)(?:\s+(?:on|date|by))?\s*[:\-]?\s*$/.test(before)){secondary=true;continue}
+  candidate.push(parsed)
+ }
+ let unique=[...new Set(candidate)],made=unique.length===1?unique[0]:'';
+ if(invalid)add('ask','Unrecognised or impossible date','Compare the date with the original. An invalid date cannot establish when the statement was made.');
+ if(unique.length>1||secondary)add('ask','Verify the issue date','Check the date on the original statement. Reprints and payment dates do not establish the issue date.');
+ if(!made&&!invalid&&!secondary&&!unique.length)add('ask','Verify the issue date','Find the date on the original document before relying on it.');
+ if(made){info.made=made;let end=years(made,2),when=date||today;
+  if(when>end)add(date?'fix':'ask','Statement may be too old','It seems to be dated '+nice(made)+'. For UK imports a statement is valid for two years, and it must be valid when you claim.',date?'Your statement appears to be dated '+nice(made)+'. Please confirm the date, or send a current one.':'');
+  else if(date&&today>end)add('ask','Check the claim date','This statement appears too old for a claim today. An earlier import date alone cannot establish validity. For a past claim, check validity on the actual claim date.');
+  else if(date&&date<made&&made<=today)add('ask','Statement dated after import','A later statement can be used for some claims. Verify that the statement existed and was valid when the claim was made.');
+  else if(made>today)add('ask','Statement date is in the future','It seems to be dated '+nice(made)+'. Compare it with the document.')}
+ if(out.some(x=>x.title==='Other wording may limit the statement')||rexCount>1||invalid||unique.length>1)delete info.to;
+ return {out,ask,info}}
+let last=null;
+function show(){$('err').textContent='';$('out').innerHTML='';let text=$('t').value;if(text.trim().length<15){$('err').textContent='Paste the statement text first.';return}
+ try{last=check(text,$('v').value.trim(),$('d').value,$('k').value)}catch(e){$('err').textContent=e.message;return}
+ let {out,ask,info}=last,now=localToday(),remind=info.to&&info.to>now?(shift(info.to,-30)>now?shift(info.to,-30):shift(now,1)):'',n=s=>out.filter(x=>x.s===s).length,rank={fix:0,ask:1,ok:2},lab={fix:'Fix',ask:'Check',ok:'Looks right'};out.sort((a,b)=>rank[a.s]-rank[b.s]);
+ let msg='Hello,\n\nWe checked the origin statement on your document and have some questions before we can use it:\n\n'+ask.map(q=>'- '+q).join('\n')+'\n\nIf anything needs correcting, could you send an updated statement?\n\nThank you';
+ $('out').innerHTML='<h2>'+(n('fix')?n('fix')+(n('fix')===1?' thing':' things')+' to fix before you rely on it':n('ask')?'Review needed: '+n('ask')+' outstanding.':'No wording issues detected')+'</h2>'+out.map(x=>'<article class='+x.s+'><small>'+lab[x.s]+'</small><b>'+esc(x.title)+'</b>'+esc(x.why)+'</article>').join('')
+ +'<section><b>Check these yourself</b><ul><li>The copied text matches the document, above all the REX number and dates.</li><li>The exporter is named, and you know how they are linked to the goods. It may not be the company that invoices you.</li><li>A place and date appear somewhere on the document.</li><li>The goods are described clearly, and any that do not qualify are marked.</li>'+($('k').value==='many'?'<li>Every shipment has identical products, and none is outside the period.</li>':'')+'<li>The goods really qualify. Wording alone cannot show that.</li></ul>'+(info.rex?'<p><a href="https://taxation-customs.ec.europa.eu/online-services/online-services-and-databases-customs/registered-exporter-rex-system_en" target=_blank rel=noreferrer>Look up '+esc(info.rex)+' on the EU site</a></p>':'')+'</section>'
+ +(ask.length?'<section><label for=m>Message to your supplier</label><textarea id=m>'+esc(msg)+'</textarea><button id=share class=go>Share or copy message</button></section>':'')
+ +(remind?'<section><b>Remember the end date</b><p>The statement ends on '+nice(info.to)+'. Get a phone reminder on '+nice(remind)+'.</p><button id=cal>Add reminder to calendar</button></section>':'');
+ if($('share'))$('share').onclick=async()=>{let text=$('m').value;try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('share').textContent='Copied'}}catch(e){if(e.name!=='AbortError'){$('m').select();$('share').textContent='Selected. Now copy it.'}}};
+ if($('cal'))$('cal').onclick=()=>{let t=remind.replaceAll('-',''),e=shift(remind,1).replaceAll('-',''),ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OriginWatch//Statement Check//EN','BEGIN:VEVENT','UID:'+Date.now()+'@originwatch','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+t,'DTEND;VALUE=DATE:'+e,'SUMMARY:Ask supplier for a new origin statement','DESCRIPTION:Statement ends '+info.to+(info.rex?'. '+info.rex:''),'BEGIN:VALARM','TRIGGER:PT9H','ACTION:DISPLAY','DESCRIPTION:Origin statement ends soon','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='origin-statement-reminder.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ $('out').scrollIntoView({behavior:'smooth'})}
+$('go').onclick=show;
+$('demo').onclick=()=>{$('t').value='(Period: from 1 January 2026 to 31 December 2026) The exporter of the products covered by this document (Exporter Reference No IE1234567) declares that, except where otherwise clearly indicated, these products are of Irish preferential origin. Dublin, 5 January 2026. Sample Dairy Ltd';$('v').value='8500';$('d').value='2026-06-10';$('k').value='many';show()};
+for(let i of ['t','v','d','k'])$(i).addEventListener('input',()=>{$('out').innerHTML=''});
+</script></html>
